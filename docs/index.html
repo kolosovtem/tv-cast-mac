@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cast to TV for Mac - Play videos, photos and music from your Mac on a TV. No Apple TV needed.</title><meta name="description" content="Drop a file into the window, pick a TV, done. Works with DLNA TVs and Chromecast / Google TV.">
+<meta property="og:title" content="Cast to TV for Mac"><meta property="og:description" content="Play videos, photos and music from your Mac on a TV. No Apple TV needed."><meta property="og:image" content="screenshot.png"><link rel="icon" href="icon.png">
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;color:#14151a;background:#f6f7fb;line-height:1.5}
+.w{max-width:880px;margin:0 auto;padding:56px 24px}header{display:flex;gap:20px;align-items:center}header img{width:88px;height:88px;border-radius:20px;box-shadow:0 8px 20px rgba(0,0,0,.12)}
+h1{font-size:40px;margin:0;letter-spacing:-.5px}.tag{font-size:19px;color:#555a6b;margin:4px 0 0}.lead{font-size:18px;margin:32px 0 20px}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}.b{padding:12px 20px;border-radius:12px;font-weight:600;text-decoration:none}.p{background:#14151a;color:#fff}.s{background:#f15f2c;color:#fff}
+.shot{width:100%;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.12);margin:16px 0 32px}ul{padding-left:20px;font-size:17px}li{margin:6px 0}
+h2{margin-top:40px}.cmd{display:flex;gap:8px;background:#14151a;color:#e8e8ef;border-radius:12px;padding:14px 16px;font:14px ui-monospace,Menlo,monospace;align-items:center}.cmd code{flex:1;overflow-x:auto;white-space:nowrap}
+.cmd button{background:#333645;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}footer{margin-top:56px;color:#777b8a;font-size:14px}footer a{color:inherit}</style></head><body><div class="w">
+<header><img src="icon.png" alt=""><div><h1>Cast to TV for Mac</h1><p class="tag">Play videos, photos and music from your Mac on a TV. No Apple TV needed.</p></div></header>
+<p class="lead">Drop a file into the window, pick a TV, done. Works with DLNA TVs and Chromecast / Google TV.</p>
+<div class="btns"><a class="b p" href="#install">Install</a><a class="b p" href="https://github.com/kolosovtem/tv-cast-mac">View on GitHub</a><a class="b s" href="https://boosty.to/gambody">Boosty</a></div>
+<img class="shot" src="screenshot.png" alt="Cast to TV for Mac"><ul><li>Samsung, LG, Sony, Philips, Xiaomi, TCL and Chromecast</li><li>Built-in media server with seeking</li><li>HEIC photos converted to JPEG on the fly</li><li>Queues and volume control</li><li>English and Russian interface, free and open source</li></ul>
+<h2 id="install">Install</h2><p>Open Terminal and paste one command. It downloads the source, builds the app on your Mac and puts it in Applications.</p>
+<div class="cmd"><code id="c">curl -fsSL https://raw.githubusercontent.com/kolosovtem/tv-cast-mac/main/install.sh | bash</code><button onclick="navigator.clipboard.writeText(document.getElementById('c').textContent);this.textContent='Copied'">Copy</button></div>
+<p style="margin-top:32px"><a href="https://boosty.to/gambody">Support new free utilities: boosty.to/gambody</a></p>
+<footer>Made by Tem Kolosov, Dobroe.agency · <a href="https://github.com/kolosovtem/tv-cast-mac">GitHub</a> · <a href="https://boosty.to/gambody">Boosty</a></footer></div></body></html>
