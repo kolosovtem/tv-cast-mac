@@ -1494,7 +1494,7 @@ struct PopoverView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(m.scanning ? "Ищу телевизоры в сети…" : "Телевизоры не найдены")
                     .font(.system(size: 13, weight: .semibold))
-                Text("Mac и телевизор должны быть в одной Wi-Fi сети, телевизор включён. Если не находится, включите на нём DLNA или Chromecast: у Samsung это «Обмен контентом», у LG - «Share», у Android TV и Яндекс ТВ - Chromecast встроен.")
+                Text("Mac и телевизор должны быть в одной Wi-Fi сети, телевизор включён. Если не находится, включите на нём DLNA или Chromecast: у Samsung это «Обмен контентом», у LG - «Share», у Android TV и Google TV - встроенный Chromecast.")
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
