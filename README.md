@@ -31,6 +31,8 @@ curl -fsSL https://raw.githubusercontent.com/kolosovtem/tv-cast-mac/main/install
 
 Пауза, перемотка, громкость, следующий и предыдущий файл управляются прямо из строки меню. Несколько файлов или папка играют по очереди.
 
+Язык интерфейса: русский или английский. По умолчанию как в системе, переключается в меню: правый клик по значку → Настройки → Язык / Language.
+
 Ссылки на YouTube открываются в приложении YouTube на телевизоре, если телевизор это поддерживает (обычно Samsung и LG).
 
 ## Если телевизор не находится
@@ -65,6 +67,34 @@ Mac не засыпает, пока идёт показ.
 - Перекодирование неподходящих видео на лету.
 
 ## Удаление
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/kolosovtem/tv-cast-mac/main/uninstall.sh | bash
+```
+
+---
+
+## English
+
+**Cast to TV** is a free macOS menu-bar app that sends videos, photos, music and links from your Mac to your TV. No Apple TV needed.
+
+It works with any TV that supports **DLNA** (Samsung, LG, Sony, Philips, Hisense, Xiaomi, TCL and many more) or **Chromecast** (Android TV, Google TV, Chromecast dongles). The interface is in English or Russian: it follows your system language and can be switched in the menu (right-click the icon → Settings → Language).
+
+Install with one command in Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/kolosovtem/tv-cast-mac/main/install.sh | bash
+```
+
+On first launch, click «Allow» when macOS asks for local network access, otherwise the TV won't be found.
+
+- Drop videos, photos, music or a whole folder into the window, or use «Choose files…».
+- Paste a direct video link (.mp4, .m3u8). YouTube links open in the YouTube app on Samsung and LG TVs.
+- iPhone HEIC photos are converted to JPEG automatically.
+- Pause, seek, volume, next and previous right from the menu bar. Your Mac stays awake while casting.
+- Requires macOS 13 or later, Apple Silicon or Intel. Free and open source (MIT).
+
+Uninstall:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/kolosovtem/tv-cast-mac/main/uninstall.sh | bash

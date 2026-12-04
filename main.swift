@@ -14,7 +14,26 @@ import UniformTypeIdentifiers
 
 // MARK: - Константы
 
-let kAppName   = "На телевизор"
+var kAppName: String { T("На телевизор", "Cast to TV") }
+
+// MARK: - Язык интерфейса (RU / EN)
+// «auto» - по языку системы: русский для ru/uk/be/kk/ky/uz, иначе английский.
+
+enum Lang {
+    static let key = "language"
+    static var setting: String { UserDefaults.standard.string(forKey: key) ?? "auto" }
+    static var isRU: Bool {
+        switch setting {
+        case "ru": return true
+        case "en": return false
+        default:
+            let code = String((Locale.preferredLanguages.first ?? "en").prefix(2)).lowercased()
+            return ["ru", "uk", "be", "kk", "ky", "uz", "tg", "hy", "az"].contains(code)
+        }
+    }
+}
+
+func T(_ ru: String, _ en: String) -> String { Lang.isRU ? ru : en }
 let kAdURL     = URL(string: "https://dobroe.agency/")!
 let kThanksURL = URL(string: "https://t.me/dobroeagency")!
 let kDevURL    = URL(string: "https://produmano.kg/")!
@@ -571,7 +590,7 @@ final class DLNARenderer: Renderer {
     }
 
     private func av(_ action: String, _ args: [(String, String)] = [], _ cb: ((String?, String?) -> Void)? = nil) {
-        guard let u = dev.avTransportURL else { cb?(nil, "у телевизора нет AVTransport"); return }
+        guard let u = dev.avTransportURL else { cb?(nil, T("у телевизора нет AVTransport", "the TV has no AVTransport")); return }
         soap(u, dev.avTransportType, action, [("InstanceID", "0")] + args, cb)
     }
 
@@ -583,7 +602,7 @@ final class DLNARenderer: Renderer {
                 // Некоторые телевизоры не принимают метаданные: пробуем без них.
                 self.av("SetAVTransportURI", [("CurrentURI", url.absoluteString), ("CurrentURIMetaData", "")]) { _, err2 in
                     if let err2 {
-                        self.onStatus?(RendererStatus(error: "Телевизор не принял файл (\(err2)). Проверьте формат: лучше всего подходит MP4 (H.264)."))
+                        self.onStatus?(RendererStatus(error: T("Телевизор не принял файл (\(err2)). Проверьте формат: лучше всего подходит MP4 (H.264).", "The TV rejected the file (\(err2)). Check the format: MP4 (H.264) works best.")))
                     } else {
                         self.startPlay()
                     }
@@ -765,9 +784,9 @@ final class CastRenderer: Renderer {
                 self.waiters = []
                 w.forEach { $0(self.localIP) }
             case .failed(let e):
-                self.fail("Нет связи с Chromecast: \(e.localizedDescription)")
+                self.fail(T("Нет связи с Chromecast: ", "Can't reach Chromecast: ") + e.localizedDescription, always: true)
             case .waiting(let e):
-                self.fail("Chromecast недоступен: \(e.localizedDescription)")
+                self.fail(T("Chromecast недоступен: ", "Chromecast is unavailable: ") + e.localizedDescription)
             default: break
             }
         }
@@ -775,13 +794,13 @@ final class CastRenderer: Renderer {
         receive(on: c)
     }
 
-    private func fail(_ msg: String) {
+    private func fail(_ msg: String, always: Bool = false) {
         let hadPending = pending != nil || !waiters.isEmpty
         reset()
         let w = waiters
         waiters = []
         w.forEach { $0(nil) }
-        if hadPending || msg.hasPrefix("Нет") { onStatus?(RendererStatus(error: msg)) }
+        if hadPending || always { onStatus?(RendererStatus(error: msg)) }
     }
 
     private func reset() {
@@ -810,7 +829,7 @@ final class CastRenderer: Renderer {
             guard let self, self.conn === c else { return }
             if let d, !d.isEmpty { self.buffer.append(d); self.drain() }
             if err != nil || done {
-                self.fail("Соединение с Chromecast закрыто")
+                self.fail(T("Соединение с Chromecast закрыто", "Chromecast connection closed"))
                 return
             }
             self.receive(on: c)
@@ -863,7 +882,7 @@ final class CastRenderer: Renderer {
             }
         case "LAUNCH_ERROR":
             pending = nil; launching = false
-            onStatus?(RendererStatus(error: "Chromecast не запустил плеер. Попробуйте ещё раз."))
+            onStatus?(RendererStatus(error: T("Chromecast не запустил плеер. Попробуйте ещё раз.", "Chromecast didn't start the player. Please try again.")))
         case "MEDIA_STATUS":
             guard let st = (j["status"] as? [[String: Any]])?.first else { return }
             if let id = (st["mediaSessionId"] as? NSNumber)?.intValue { mediaSessionId = id }
@@ -877,7 +896,7 @@ final class CastRenderer: Renderer {
             case "IDLE":
                 switch st["idleReason"] as? String {
                 case "FINISHED": s.finished = true; s.state = .stopped
-                case "ERROR": s.error = "Chromecast не смог воспроизвести файл. Подходят MP4 (H.264), WebM, MP3 и фото."
+                case "ERROR": s.error = T("Chromecast не смог воспроизвести файл. Подходят MP4 (H.264), WebM, MP3 и фото.", "Chromecast couldn't play the file. MP4 (H.264), WebM, MP3 and photos work.")
                 case .some: s.state = .stopped
                 case .none: break
                 }
@@ -885,7 +904,7 @@ final class CastRenderer: Renderer {
             }
             onStatus?(s)
         case "LOAD_FAILED", "LOAD_CANCELLED", "INVALID_REQUEST":
-            onStatus?(RendererStatus(error: "Chromecast не открыл файл. Подходят MP4 (H.264), WebM, MP3 и фото."))
+            onStatus?(RendererStatus(error: T("Chromecast не открыл файл. Подходят MP4 (H.264), WebM, MP3 и фото.", "Chromecast couldn't open the file. MP4 (H.264), WebM, MP3 and photos work.")))
         default:
             break
         }
@@ -995,12 +1014,12 @@ final class AppModel: ObservableObject {
 
     var stateText: String {
         switch state {
-        case .idle: return "Готово"
-        case .loading: return "Загрузка…"
-        case .playing: return current?.kind == .image ? "На экране" : "Играет"
-        case .paused: return "Пауза"
-        case .stopped: return "Остановлено"
-        case .error: return "Ошибка"
+        case .idle: return T("Готово", "Ready")
+        case .loading: return T("Загрузка…", "Loading…")
+        case .playing: return current?.kind == .image ? T("На экране", "On screen") : T("Играет", "Playing")
+        case .paused: return T("Пауза", "Paused")
+        case .stopped: return T("Остановлено", "Stopped")
+        case .error: return T("Ошибка", "Error")
         }
     }
 
@@ -1042,7 +1061,7 @@ final class AppModel: ObservableObject {
                 // Убираем DLNA-устройства, которые больше не отвечают.
                 self.devices.removeAll { $0.kind == .dlna && !fresh.contains($0.id) && $0.id != self.selectedID }
                 if failed {
-                    self.message = "Нет доступа к локальной сети. Откройте Системные настройки → Конфиденциальность и безопасность → Локальная сеть и включите «На телевизор»."
+                    self.message = T("Нет доступа к локальной сети. Откройте Системные настройки → Конфиденциальность и безопасность → Локальная сеть и включите «На телевизор».", "No local network access. Open System Settings → Privacy & Security → Local Network and turn on «На телевизор».")
                 }
                 self.autoSelect()
             }
@@ -1154,7 +1173,7 @@ final class AppModel: ObservableObject {
             items.append(MediaItem(title: u.deletingPathExtension().lastPathComponent, kind: info.0, mime: info.1, file: u, remote: nil))
         }
         guard !items.isEmpty else {
-            message = "Это не похоже на видео, фото или музыку."
+            message = T("Это не похоже на видео, фото или музыку.", "This doesn't look like a video, photo or music.")
             return
         }
         queue = items
@@ -1185,13 +1204,13 @@ final class AppModel: ObservableObject {
         guard !text.isEmpty else { return }
         if !text.contains("://") { text = "https://" + text }
         guard let url = URL(string: text), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
-            message = "Это не похоже на ссылку."
+            message = T("Это не похоже на ссылку.", "This doesn't look like a link.")
             return
         }
         if let vid = youTubeID(url) { openYouTube(vid); return }
         let info = mediaInfo(for: url) ?? (.video, "video/mp4")
         let title = url.deletingPathExtension().lastPathComponent.removingPercentEncoding ?? url.lastPathComponent
-        queue = [MediaItem(title: title.isEmpty ? (url.host ?? "Видео") : title, kind: info.0, mime: info.1, file: nil, remote: url)]
+        queue = [MediaItem(title: title.isEmpty ? (url.host ?? T("Видео", "Video")) : title, kind: info.0, mime: info.1, file: nil, remote: url)]
         index = 0
         startCurrent()
     }
@@ -1203,30 +1222,30 @@ final class AppModel: ObservableObject {
         } else if let s = pb.string(forType: .string), !s.isEmpty {
             sendLink(s)
         } else {
-            message = "В буфере обмена нет ссылки или файлов."
+            message = T("В буфере обмена нет ссылки или файлов.", "No link or files on the clipboard.")
         }
     }
 
     /// YouTube открывается в приложении YouTube на телевизоре через протокол DIAL.
     private func openYouTube(_ id: String) {
-        guard let dev = selectedDevice else { message = "Сначала выберите телевизор."; return }
+        guard let dev = selectedDevice else { message = T("Сначала выберите телевизор.", "Choose a TV first."); return }
         guard let dial = dev.dialURL ?? dialByHost[dev.host] else {
             message = dev.kind == .cast
-                ? "YouTube на Chromecast запускается из приложения YouTube на телефоне кнопкой «Трансляция». Сюда можно отправлять прямые ссылки на видеофайлы."
-                : "Этот телевизор не открывает YouTube по сети. Сюда можно отправлять прямые ссылки на видеофайлы (.mp4, .m3u8)."
+                ? T("YouTube на Chromecast запускается из приложения YouTube на телефоне кнопкой «Трансляция». Сюда можно отправлять прямые ссылки на видеофайлы.", "To play YouTube on Chromecast, use the Cast button in the YouTube app on your phone. Here you can send direct links to video files.")
+                : T("Этот телевизор не открывает YouTube по сети. Сюда можно отправлять прямые ссылки на видеофайлы (.mp4, .m3u8).", "This TV can't open YouTube over the network. You can send direct links to video files (.mp4, .m3u8).")
             return
         }
         var req = URLRequest(url: dial.appendingPathComponent("YouTube"), timeoutInterval: 8)
         req.httpMethod = "POST"
         req.setValue("text/plain; charset=\"utf-8\"", forHTTPHeaderField: "Content-Type")
         req.httpBody = Data("v=\(id)".utf8)
-        message = "Открываю YouTube на телевизоре…"
+        message = T("Открываю YouTube на телевизоре…", "Opening YouTube on the TV…")
         URLSession.shared.dataTask(with: req) { [weak self] _, r, _ in
             let code = (r as? HTTPURLResponse)?.statusCode ?? 0
             DispatchQueue.main.async {
                 self?.message = (200..<300).contains(code)
-                    ? "Ролик открыт в YouTube на телевизоре. Управление - пультом."
-                    : "Телевизор не открыл YouTube (код \(code))."
+                    ? T("Ролик открыт в YouTube на телевизоре. Управление - пультом.", "The video is open in YouTube on the TV. Use the TV remote to control it.")
+                    : T("Телевизор не открыл YouTube (код \(code)).", "The TV didn't open YouTube (code \(code)).")
             }
         }.resume()
     }
@@ -1235,7 +1254,7 @@ final class AppModel: ObservableObject {
         guard let item = current else { return }
         guard let dev = selectedDevice else {
             pendingStart = true
-            message = devices.isEmpty ? "Ищу телевизор… Файл отправится, как только он найдётся." : "Выберите телевизор в списке."
+            message = devices.isEmpty ? T("Ищу телевизор… Файл отправится, как только он найдётся.", "Looking for a TV… The file will be sent as soon as one is found.") : T("Выберите телевизор в списке.", "Choose a TV from the list.")
             state = .idle
             return
         }
@@ -1251,7 +1270,7 @@ final class AppModel: ObservableObject {
         prepareFile(item) { [weak self] file in
             guard let self, self.loadToken == token else { return }
             if item.file != nil && file == nil {
-                self.fail("Не удалось подготовить файл.")
+                self.fail(T("Не удалось подготовить файл.", "Couldn't prepare the file."))
                 return
             }
             r.localAddress { [weak self] ip in
@@ -1261,7 +1280,7 @@ final class AppModel: ObservableObject {
                 if let f = file {
                     if it.kind == .image { it.mime = "image/jpeg" }
                     guard let ip, let u = MediaServer.shared.url(for: f, mime: it.mime, kind: it.kind, host: ip) else {
-                        if self.state != .error { self.fail("Не удалось связаться с телевизором. Mac и телевизор должны быть в одной сети.") }
+                        if self.state != .error { self.fail(T("Не удалось связаться с телевизором. Mac и телевизор должны быть в одной сети.", "Couldn't reach the TV. The Mac and the TV must be on the same network.")) }
                         return
                     }
                     url = u
@@ -1382,7 +1401,7 @@ final class AppModel: ObservableObject {
         if isActive && activity == nil {
             // Mac не засыпает, пока телевизор берёт с него файл.
             activity = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .userInitiated],
-                                                             reason: "Трансляция на телевизор")
+                                                             reason: "Casting to TV")
         } else if !isActive, let a = activity {
             ProcessInfo.processInfo.endActivity(a)
             activity = nil
@@ -1394,8 +1413,8 @@ final class AppModel: ObservableObject {
         p.allowsMultipleSelection = true
         p.canChooseDirectories = true
         p.canChooseFiles = true
-        p.message = "Выберите видео, фото, музыку или папку"
-        p.prompt = "На телевизор"
+        p.message = T("Выберите видео, фото, музыку или папку", "Choose videos, photos, music or a folder")
+        p.prompt = T("На телевизор", "Send to TV")
         NSApp.activate(ignoringOtherApps: true)
         if p.runModal() == .OK { playFiles(p.urls) }
     }
@@ -1436,12 +1455,12 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: "tv").font(.system(size: 15, weight: .semibold))
-                Text("На телевизор").font(.system(size: 14, weight: .semibold))
+                Text(kAppName).font(.system(size: 14, weight: .semibold))
                 Spacer()
                 if m.scanning { ProgressView().controlSize(.small) }
                 Button { m.refresh() } label: { Image(systemName: "arrow.clockwise") }
                     .buttonStyle(.plain)
-                    .help("Искать телевизоры заново")
+                    .help(T("Искать телевизоры заново", "Search for TVs again"))
                     .disabled(m.scanning)
             }
 
@@ -1449,10 +1468,10 @@ struct PopoverView: View {
             dropZone
 
             HStack(spacing: 6) {
-                TextField("Ссылка на видео или YouTube", text: $link)
+                TextField(T("Ссылка на видео или YouTube", "Video or YouTube link"), text: $link)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit(sendLink)
-                Button("Отправить", action: sendLink)
+                Button(T("Отправить", "Send"), action: sendLink)
                     .disabled(link.trimmingCharacters(in: .whitespaces).isEmpty)
             }
 
@@ -1469,13 +1488,13 @@ struct PopoverView: View {
 
             VStack(spacing: 6) {
                 Link(destination: kAdURL) {
-                    Text("Реклама: Агентство Добрых Дел - маркетинг под ключ")
+                    Text(T("Реклама: Агентство Добрых Дел - маркетинг под ключ", "Ad: Dobroe.agency - full-cycle marketing"))
                         .font(.system(size: 11, weight: .medium))
                 }
                 HStack {
-                    Link("Сказать спасибо", destination: kThanksURL).font(.system(size: 10))
+                    Link(T("Сказать спасибо", "Say thanks"), destination: kThanksURL).font(.system(size: 10))
                     Spacer()
-                    Link("Разработано produmano.kg", destination: kDevURL).font(.system(size: 10))
+                    Link(T("Разработано produmano.kg", "Made by produmano.kg"), destination: kDevURL).font(.system(size: 10))
                 }
             }
         }
@@ -1492,9 +1511,9 @@ struct PopoverView: View {
     @ViewBuilder var deviceList: some View {
         if m.devices.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Text(m.scanning ? "Ищу телевизоры в сети…" : "Телевизоры не найдены")
+                Text(m.scanning ? T("Ищу телевизоры в сети…", "Looking for TVs on the network…") : T("Телевизоры не найдены", "No TVs found"))
                     .font(.system(size: 13, weight: .semibold))
-                Text("Mac и телевизор должны быть в одной Wi-Fi сети, телевизор включён. Если не находится, включите на нём DLNA или Chromecast: у Samsung это «Обмен контентом», у LG - «Share», у Android TV и Google TV - встроенный Chromecast.")
+                Text(T("Mac и телевизор должны быть в одной Wi-Fi сети, телевизор включён. Если не находится, включите на нём DLNA или Chromecast: у Samsung это «Обмен контентом», у LG - «Share», у Android TV и Google TV - встроенный Chromecast.", "The Mac and the TV must be on the same Wi-Fi network, with the TV turned on. If it's not found, turn on DLNA or Chromecast on the TV: on Samsung it's «Content Sharing», on LG «Share», Android TV and Google TV have Chromecast built in."))
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1532,11 +1551,11 @@ struct PopoverView: View {
             Image(systemName: "square.and.arrow.down.on.square")
                 .font(.system(size: 22))
                 .foregroundColor(dropHover ? Color.accentColor : Color.secondary)
-            Text("Перетащите сюда видео, фото или музыку")
+            Text(T("Перетащите сюда видео, фото или музыку", "Drop videos, photos or music here"))
                 .font(.system(size: 12))
             HStack(spacing: 8) {
-                Button("Выбрать файлы…") { m.chooseFiles() }
-                Button("Из буфера обмена") { m.sendClipboard() }
+                Button(T("Выбрать файлы…", "Choose files…")) { m.chooseFiles() }
+                Button(T("Из буфера обмена", "From clipboard")) { m.sendClipboard() }
             }
             .controlSize(.small)
         }
@@ -1600,7 +1619,7 @@ struct PopoverView: View {
 
     var statusLine: String {
         var s = m.stateText
-        if m.queue.count > 1 { s += " · \(m.index + 1) из \(m.queue.count)" }
+        if m.queue.count > 1 { s += " · \(m.index + 1) " + T("из", "of") + " \(m.queue.count)" }
         if let d = m.selectedDevice { s += " · " + d.name }
         return s
     }
@@ -1710,11 +1729,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func buildMenu() -> NSMenu {
         let m = NSMenu()
         if model.devices.isEmpty {
-            let i = NSMenuItem(title: model.scanning ? "Ищу телевизоры…" : "Телевизоры не найдены", action: nil, keyEquivalent: "")
+            let i = NSMenuItem(title: model.scanning ? T("Ищу телевизоры…", "Looking for TVs…") : T("Телевизоры не найдены", "No TVs found"), action: nil, keyEquivalent: "")
             i.isEnabled = false
             m.addItem(i)
         } else {
-            let h = NSMenuItem(title: "Телевизор", action: nil, keyEquivalent: "")
+            let h = NSMenuItem(title: T("Телевизор", "TV"), action: nil, keyEquivalent: "")
             h.isEnabled = false
             m.addItem(h)
             for d in model.devices {
@@ -1724,30 +1743,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 m.addItem(i)
             }
         }
-        m.addItem(item("Искать телевизоры заново", #selector(rescan)))
+        m.addItem(item(T("Искать телевизоры заново", "Search for TVs again"), #selector(rescan)))
         m.addItem(.separator())
-        m.addItem(item("Выбрать файлы…", #selector(chooseFiles)))
-        m.addItem(item("Отправить из буфера обмена", #selector(fromClipboard)))
+        m.addItem(item(T("Выбрать файлы…", "Choose files…"), #selector(chooseFiles)))
+        m.addItem(item(T("Отправить из буфера обмена", "Send from clipboard"), #selector(fromClipboard)))
         if model.isActive {
             m.addItem(.separator())
-            m.addItem(item(model.state == .playing ? "Пауза" : "Продолжить", #selector(togglePlay)))
-            m.addItem(item("Остановить", #selector(stopPlay)))
+            m.addItem(item(model.state == .playing ? T("Пауза", "Pause") : T("Продолжить", "Resume"), #selector(togglePlay)))
+            m.addItem(item(T("Остановить", "Stop"), #selector(stopPlay)))
         }
         m.addItem(.separator())
         let settings = NSMenu()
-        let login = item("Запускать при входе в систему", #selector(toggleLogin))
+        let login = item(T("Запускать при входе в систему", "Open at login"), #selector(toggleLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         settings.addItem(login)
-        let sItem = NSMenuItem(title: "Настройки", action: nil, keyEquivalent: "")
+        settings.addItem(.separator())
+        let langMenu = NSMenu()
+        for (code, title) in [("auto", T("Как в системе", "System default")), ("ru", "Русский"), ("en", "English")] {
+            let li = item(title, #selector(setLanguage(_:)))
+            li.representedObject = code
+            li.state = Lang.setting == code ? .on : .off
+            langMenu.addItem(li)
+        }
+        let langItem = NSMenuItem(title: T("Язык / Language", "Language / Язык"), action: nil, keyEquivalent: "")
+        langItem.submenu = langMenu
+        settings.addItem(langItem)
+        let sItem = NSMenuItem(title: T("Настройки", "Settings"), action: nil, keyEquivalent: "")
         sItem.submenu = settings
         m.addItem(sItem)
         m.addItem(.separator())
-        m.addItem(item("Реклама: Агентство Добрых Дел", #selector(openAd)))
-        m.addItem(item("Сказать спасибо", #selector(openThanks)))
-        m.addItem(item("Разработано produmano.kg", #selector(openDev)))
-        m.addItem(item("Проект на GitHub", #selector(openRepo)))
+        m.addItem(item(T("Реклама: Агентство Добрых Дел", "Ad: Dobroe.agency"), #selector(openAd)))
+        m.addItem(item(T("Сказать спасибо", "Say thanks"), #selector(openThanks)))
+        m.addItem(item(T("Разработано produmano.kg", "Made by produmano.kg"), #selector(openDev)))
+        m.addItem(item(T("Проект на GitHub", "Project on GitHub"), #selector(openRepo)))
         m.addItem(.separator())
-        m.addItem(NSMenuItem(title: "Выход", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        m.addItem(NSMenuItem(title: T("Выход", "Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         return m
     }
 
@@ -1762,6 +1792,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.select(d)
     }
     @objc func rescan() { model.refresh() }
+    @objc func setLanguage(_ sender: NSMenuItem) {
+        guard let code = sender.representedObject as? String else { return }
+        UserDefaults.standard.set(code, forKey: Lang.key)
+        model.message = nil
+        model.objectWillChange.send()   // окно перерисуется на новом языке
+        updateIcon()
+    }
     @objc func chooseFiles() { model.chooseFiles() }
     @objc func fromClipboard() { model.sendClipboard(); showPopover() }
     @objc func togglePlay() { model.togglePlay() }
@@ -1780,7 +1817,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         } catch {
             let a = NSAlert()
-            a.messageText = "Не получилось изменить автозапуск"
+            a.messageText = T("Не получилось изменить автозапуск", "Couldn't change the login item")
             a.informativeText = error.localizedDescription
             a.runModal()
         }
